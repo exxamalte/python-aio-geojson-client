@@ -16,6 +16,8 @@ def test_point_equality():
     point1 = Point(10.0, 15.0)
     point2 = Point(10.0, 15.0)
     assert point1 == point2
+    assert hash(point1) == hash(point2)
+    assert len({point1, point2}) == 1
 
 
 def test_polygon():
@@ -59,6 +61,8 @@ def test_polygon_equality():
         ]
     )
     assert polygon1 == polygon2
+    assert hash(polygon1) == hash(polygon2)
+    assert len({polygon1, polygon2}) == 1
 
 
 def test_point_in_polygon_1():
