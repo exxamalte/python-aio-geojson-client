@@ -1,5 +1,6 @@
 """Test for the generic geojson feed manager."""
 
+import asyncio
 from http import HTTPStatus
 from unittest import mock as async_mock
 from unittest.mock import AsyncMock, MagicMock
@@ -305,6 +306,35 @@ async def test_feed_manager_update_ok_without_entries():
     assert len(removed_entity_external_ids) == 0
     assert status_update[0].status == UPDATE_OK
     assert status_update[0].total == 0
+
+
+@pytest.mark.asyncio
+async def test_feed_manager_concurrent_updates():
+    """Test overlapping updates do not create the same entity twice."""
+
+    class _Entry:
+        external_id = "a"
+
+    async def _update():
+        await asyncio.sleep(0.01)
+        return UPDATE_OK, [_Entry()]
+
+    feed = MagicMock()
+    feed.update = _update
+
+    generated_entity_external_ids = []
+
+    async def _generate_entity(external_id):
+        """Generate new entity."""
+        await asyncio.sleep(0.01)
+        generated_entity_external_ids.append(external_id)
+
+    async def _noop(external_id):
+        """Do nothing."""
+
+    feed_manager = FeedManagerBase(feed, _generate_entity, _noop, _noop)
+    await asyncio.gather(feed_manager.update(), feed_manager.update())
+    assert generated_entity_external_ids == ["a"]
 
 
 def test_filter_definition():

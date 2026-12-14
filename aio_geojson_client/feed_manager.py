@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 import logging
@@ -35,6 +36,7 @@ class FeedManagerBase:
         self._update_async_callback = update_async_callback
         self._remove_async_callback = remove_async_callback
         self._status_async_callback = status_async_callback
+        self._update_lock = asyncio.Lock()
 
     def __repr__(self):
         """Return string representation of this feed."""
@@ -81,17 +83,20 @@ class FeedManagerBase:
 
     async def update(self):
         """Update the feed and then update connected entities."""
-        status, feed_entries = await self._feed.update()
-        await self._update_internal(status, feed_entries)
+        # Serialise updates so overlapping calls cannot both create the same entities.
+        async with self._update_lock:
+            status, feed_entries = await self._feed.update()
+            await self._update_internal(status, feed_entries)
 
     async def update_override(
         self, filter_overrides: T_FILTER_DEFINITION | None = None
     ):
         """Update the feed and then update connected entities."""
-        status, feed_entries = await self._feed.update_override(
-            filter_overrides=filter_overrides
-        )
-        await self._update_internal(status, feed_entries)
+        async with self._update_lock:
+            status, feed_entries = await self._feed.update_override(
+                filter_overrides=filter_overrides
+            )
+            await self._update_internal(status, feed_entries)
 
     async def _store_feed_entries(
         self, status: str, feed_entries: list[T_FEED_ENTRY] | None
