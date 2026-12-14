@@ -23,10 +23,12 @@ class Line(Geometry):
 
     def __eq__(self, other: object) -> bool:
         """Return if this object is equal to other object."""
-        return self.__class__ == other.__class__ and self.points == other.points
+        if not isinstance(other, Line) or self.__class__ is not other.__class__:
+            return False
+        return self.points == other.points
 
     @property
-    def points(self) -> list | None:
+    def points(self) -> list[Point]:
         """Return the points of this line."""
         return self._points
 

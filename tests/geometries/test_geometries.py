@@ -146,3 +146,15 @@ def test_line_equality():
     assert line1 == line2
     assert hash(line1) == hash(line2)
     assert len({line1, line2}) == 1
+
+
+def test_geometry_equality_with_other_types():
+    """Test geometries are not equal to objects of other types."""
+    point = Point(30.0, 31.0)
+    line = Line([Point(30.0, 31.0), Point(31.0, 32.0)])
+    polygon = Polygon([Point(30.0, 31.0), Point(31.0, 32.0), Point(30.0, 31.0)])
+    assert point != "point"
+    assert point != line
+    assert line != polygon
+    assert polygon != line
+    assert point != None  # noqa: E711

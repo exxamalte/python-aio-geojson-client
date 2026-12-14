@@ -23,10 +23,12 @@ class Polygon(Geometry):
 
     def __eq__(self, other: object) -> bool:
         """Return if this object is equal to other object."""
-        return self.__class__ == other.__class__ and self.points == other.points
+        if not isinstance(other, Polygon) or self.__class__ is not other.__class__:
+            return False
+        return self.points == other.points
 
     @property
-    def points(self) -> list | None:
+    def points(self) -> list[Point]:
         """Return the points of this polygon."""
         return self._points
 
@@ -58,7 +60,7 @@ class Polygon(Geometry):
         latitude = sum(latitudes_list) / number_of_points
         return Point(latitude, longitude)
 
-    def is_inside(self, point: Point) -> bool:
+    def is_inside(self, point: Point | None) -> bool:
         """Check if the provided point is inside this polygon."""
         if point:
             crossings = 0

@@ -5,6 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from datetime import datetime
+from http import HTTPStatus
 import logging
 from typing import Generic
 from urllib.parse import urlsplit, urlunsplit
@@ -41,7 +42,7 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
         self._home_coordinates = home_coordinates
         self._filter_radius = filter_radius
         self._url = url
-        self._last_timestamp = None
+        self._last_timestamp: datetime | None = None
 
     def __repr__(self):
         """Return string representation of this feed."""
@@ -49,7 +50,10 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
 
     @abstractmethod
     def _new_entry(
-        self, home_coordinates: tuple[float, float], feature, global_data: dict
+        self,
+        home_coordinates: tuple[float, float],
+        feature: Feature,
+        global_data: dict | None,
     ) -> T_FEED_ENTRY:
         """Generate a new entry."""
 
@@ -128,6 +132,12 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
                 method, self._url, headers=headers, params=params, timeout=timeout
             ) as response:
                 try:
+                    if response.status == HTTPStatus.NOT_MODIFIED:
+                        _LOGGER.debug(
+                            "Data has not been modified since the last request to %s",
+                            self._url_for_logging(),
+                        )
+                        return UPDATE_OK_NO_DATA, None
                     response.raise_for_status()
                     text = await response.text()
                     feature_collection = geojson.loads(text)
