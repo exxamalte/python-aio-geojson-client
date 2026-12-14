@@ -1,6 +1,5 @@
 """Test for the generic geojson feed manager."""
 
-import asyncio
 from http import HTTPStatus
 from unittest import mock as async_mock
 from unittest.mock import AsyncMock, MagicMock
@@ -25,7 +24,7 @@ async def test_feed_manager(mock_aiointercept):
         body=load_fixture("generic_feed_1.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
 
         # This will just record calls and keep track of external ids.
@@ -183,7 +182,7 @@ async def test_feed_manager_with_status_callback(mock_aiointercept):
         body=load_fixture("generic_feed_1.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
 
         # This will just record calls and keep track of external ids.

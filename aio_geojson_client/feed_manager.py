@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 import logging
+from typing import Any
 
 from .consts import T_FEED_ENTRY, T_FILTER_DEFINITION, UPDATE_OK, UPDATE_OK_NO_DATA
 from .feed import GeoJsonFeed
-from .feed_entry import FeedEntry
 from .status_update import StatusUpdate
 
 _LOGGER = logging.getLogger(__name__)
@@ -27,10 +27,10 @@ class FeedManagerBase:
     ):
         """Initialise feed manager."""
         self._feed = feed
-        self.feed_entries = {}
-        self._managed_external_ids = set()
-        self._last_update = None
-        self._last_update_successful = None
+        self.feed_entries: dict[Any, Any] = {}
+        self._managed_external_ids: set[Any] = set()
+        self._last_update: datetime | None = None
+        self._last_update_successful: datetime | None = None
         self._generate_async_callback = generate_async_callback
         self._update_async_callback = update_async_callback
         self._remove_async_callback = remove_async_callback
@@ -62,7 +62,7 @@ class FeedManagerBase:
             # Record current time of update.
             self._last_update_successful = self._last_update
             # For entity management the external ids from the feed are used.
-            feed_external_ids = {entry.external_id for entry in feed_entries}
+            feed_external_ids = {entry.external_id for entry in feed_entries or []}
             count_removed = await self._update_feed_remove_entries(feed_external_ids)
             count_updated = await self._update_feed_update_entries(feed_external_ids)
             count_created = await self._update_feed_create_entries(feed_external_ids)
@@ -94,30 +94,30 @@ class FeedManagerBase:
         await self._update_internal(status, feed_entries)
 
     async def _store_feed_entries(
-        self, status: str, feed_entries: list[FeedEntry] | None
+        self, status: str, feed_entries: list[T_FEED_ENTRY] | None
     ):
         """Keep a copy of all feed entries for future lookups."""
         if feed_entries or status == UPDATE_OK_NO_DATA:
-            if status == UPDATE_OK:
+            if status == UPDATE_OK and feed_entries:
                 self.feed_entries = {entry.external_id: entry for entry in feed_entries}
         else:
             self.feed_entries.clear()
 
-    async def _update_feed_create_entries(self, feed_external_ids: set[str]) -> int:
+    async def _update_feed_create_entries(self, feed_external_ids: set[Any]) -> int:
         """Create entities after feed update."""
         create_external_ids = feed_external_ids.difference(self._managed_external_ids)
         count_created = len(create_external_ids)
         await self._generate_new_entities(create_external_ids)
         return count_created
 
-    async def _update_feed_update_entries(self, feed_external_ids: set[str]) -> int:
+    async def _update_feed_update_entries(self, feed_external_ids: set[Any]) -> int:
         """Update entities after feed update."""
         update_external_ids = self._managed_external_ids.intersection(feed_external_ids)
         count_updated = len(update_external_ids)
         await self._update_entities(update_external_ids)
         return count_updated
 
-    async def _update_feed_remove_entries(self, feed_external_ids: set[str]) -> int:
+    async def _update_feed_remove_entries(self, feed_external_ids: set[Any]) -> int:
         """Remove entities after feed update."""
         remove_external_ids = self._managed_external_ids.difference(feed_external_ids)
         count_removed = len(remove_external_ids)

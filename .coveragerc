@@ -1,2 +1,5 @@
 [run]
 source = aio_geojson_client
+
+[report]
+fail_under = 95

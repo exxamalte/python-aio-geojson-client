@@ -1,6 +1,12 @@
 # Changes
 
 ## Unreleased
+* Feeds responding with HTTP 304 (Not Modified) are now handled as a successful update without new data (`UPDATE_OK_NO_DATA`) instead of resulting in an error.
+* Full static type checking: the library now passes mypy without errors; mypy configuration was added and a mypy check was integrated into the CI lint job.
+* Improved and corrected type annotations throughout the library (geometry classes, feed manager attributes, distance helper, abstract method signatures) - annotation-only changes without runtime behaviour changes.
+* Removed deprecated `loop` parameter from aiohttp client session usage in the tests.
+* Enabled pytest strict asyncio mode and a global test timeout in the pytest configuration.
+* Added a minimum coverage requirement (95%) to the coverage configuration; current coverage is 99%.
 * Fixed `Polygon` objects not being hashable (`__hash__` raised a `TypeError`).
 * Fixed feed manager crashing when a feed reports a successful update without any entries.
 * Added support for the GeoJSON geometry types `MultiPoint`, `MultiLineString` and `MultiPolygon`; they are no longer silently dropped by the entry filtering.

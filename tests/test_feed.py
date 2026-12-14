@@ -8,7 +8,7 @@ import aiohttp
 from aiohttp import ClientOSError
 import pytest
 
-from aio_geojson_client.consts import UPDATE_ERROR, UPDATE_OK
+from aio_geojson_client.consts import UPDATE_ERROR, UPDATE_OK, UPDATE_OK_NO_DATA
 from aio_geojson_client.filter_definition import GeoJsonFeedFilterDefinition
 from aio_geojson_client.geometries.line import Line
 from aio_geojson_client.geometries.point import Point
@@ -27,7 +27,7 @@ async def test_update_ok(mock_aiointercept):
         body=load_fixture("generic_feed_1.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
         assert (
             repr(feed) == "<MockGeoJsonFeed(home=(-31.0, 151.0), "
@@ -77,7 +77,7 @@ async def test_update_ok_with_filtering(mock_aiointercept):
         body=load_fixture("generic_feed_1.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(
             websession, home_coordinates, "http://test.url/testpath", filter_radius=90.0
         )
@@ -100,7 +100,7 @@ async def test_update_ok_with_filter_override(mock_aiointercept):
         body=load_fixture("generic_feed_1.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(
             websession, home_coordinates, "http://test.url/testpath", filter_radius=60.0
         )
@@ -125,7 +125,7 @@ async def test_update_geometries(mock_aiointercept):
         body=load_fixture("generic_feed_3.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
         assert (
             repr(feed) == "<MockGeoJsonFeed(home=(-31.0, 151.0), "
@@ -166,7 +166,7 @@ async def test_update_with_client_exception():
     """Test updating feed results in error."""
     home_coordinates = (-31.0, 151.0)
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()):
+    async with aiohttp.ClientSession():
         mock_websession = MagicMock()
         mock_websession.request.side_effect = ClientOSError
         feed = MockGeoJsonFeed(
@@ -183,7 +183,7 @@ async def test_update_with_request_exception(mock_aiointercept):
     home_coordinates = (-31.0, 151.0)
     mock_aiointercept.get("http://test.url/testpath", status=HTTPStatus.NOT_FOUND)
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/badpath")
         status, entries = await feed.update()
         assert status == UPDATE_ERROR
@@ -198,7 +198,7 @@ async def test_update_with_json_decode_error(mock_aiointercept):
         "http://test.url/badjson", status=HTTPStatus.OK, body="NOT JSON"
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/badjson")
         status, entries = await feed.update()
         assert status == UPDATE_ERROR
@@ -210,7 +210,7 @@ async def test_update_with_timeout_error():
     """Test updating feed results in timeout error."""
     home_coordinates = (-31.0, 151.0)
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()):
+    async with aiohttp.ClientSession():
         mock_websession = MagicMock()
         mock_websession.request.side_effect = asyncio.TimeoutError
         feed = MockGeoJsonFeed(
@@ -231,7 +231,7 @@ async def test_update_ok_feed_feature(mock_aiointercept):
         body=load_fixture("generic_feed_4.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
         assert (
             repr(feed) == "<MockGeoJsonFeed(home=(-31.0, 151.0), "
@@ -261,7 +261,7 @@ async def test_unsupported_object(mock_aiointercept, caplog):
         body=load_fixture("generic_feed_5.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
         assert (
             repr(feed) == "<MockGeoJsonFeed(home=(-31.0, 151.0), "
@@ -288,7 +288,7 @@ async def test_update_all_geometry_types(mock_aiointercept):
         body=load_fixture("generic_feed_6.json"),
     )
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
         status, entries = await feed.update()
         assert status == UPDATE_OK
@@ -348,7 +348,7 @@ async def test_update_with_zero_filter_radius(mock_aiointercept):
     """Test a filter radius of 0 filters everything but entries at home."""
     home_coordinates = (-37.0, 150.0)
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(
             websession, home_coordinates, "http://test.url/testpath", filter_radius=0.0
         )
@@ -408,8 +408,21 @@ async def test_update_ok_without_data(mock_aiointercept):
     home_coordinates = (-31.0, 151.0)
     mock_aiointercept.get("http://test.url/testpath", status=HTTPStatus.OK, body="null")
 
-    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+    async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
         status, entries = await feed.update()
         assert status == UPDATE_OK
+        assert entries is None
+
+
+@pytest.mark.asyncio
+async def test_update_not_modified(mock_aiointercept):
+    """Test a feed response with HTTP 304 returns the no-data status."""
+    home_coordinates = (-31.0, 151.0)
+    mock_aiointercept.get("http://test.url/testpath", status=HTTPStatus.NOT_MODIFIED)
+
+    async with aiohttp.ClientSession() as websession:
+        feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
+        status, entries = await feed.update()
+        assert status == UPDATE_OK_NO_DATA
         assert entries is None

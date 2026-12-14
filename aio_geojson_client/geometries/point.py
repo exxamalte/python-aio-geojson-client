@@ -23,18 +23,16 @@ class Point(Geometry):
 
     def __eq__(self, other: object) -> bool:
         """Return if this object is equal to other object."""
-        return (
-            self.__class__ == other.__class__
-            and self.latitude == other.latitude
-            and self.longitude == other.longitude
-        )
+        if not isinstance(other, Point) or self.__class__ is not other.__class__:
+            return False
+        return self.latitude == other.latitude and self.longitude == other.longitude
 
     @property
-    def latitude(self) -> float | None:
+    def latitude(self) -> float:
         """Return the latitude of this point."""
         return self._latitude
 
     @property
-    def longitude(self) -> float | None:
+    def longitude(self) -> float:
         """Return the longitude of this point."""
         return self._longitude

@@ -75,7 +75,7 @@ class FeedEntry(ABC):
     ) -> list[Geometry] | None:
         """Wrap GeoJSON multi-point coordinates."""
         points = FeedEntry._coordinates_to_points(geometry.coordinates)
-        return points or None
+        return list(points) if points else None
 
     @staticmethod
     def _wrap_line_string(
@@ -117,7 +117,7 @@ class FeedEntry(ABC):
 
         Like for polygons, only the outer ring of each polygon is supported.
         """
-        polygons = []
+        polygons: list[Geometry] = []
         for polygon_coordinates in geometry.coordinates:
             if not polygon_coordinates:
                 continue
@@ -163,7 +163,7 @@ class FeedEntry(ABC):
         return None
 
     @property
-    def coordinates(self) -> tuple[float, float] | None:
+    def coordinates(self) -> tuple[float | None, float | None] | None:
         """Return the best coordinates (latitude, longitude) of this entry."""
         # This looks for the first point in the list of geometries. If there
         # is no point then return the first entry.

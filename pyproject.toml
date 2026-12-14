@@ -38,6 +38,7 @@ tests = [
     "pytest-cov",
     "coverage",
     "mock",
+    "mypy",
     "aiointercept",
 ]
 
@@ -165,3 +166,14 @@ split-on-trailing-comma = false
 testpaths = [
     "tests",
 ]
+asyncio_mode = "strict"
+timeout = 9
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = false
+
+[[tool.mypy.overrides]]
+# geojson and haversine don't ship type hints or stubs.
+module = ["geojson.*", "haversine.*"]
+ignore_missing_imports = true

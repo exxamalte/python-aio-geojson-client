@@ -18,9 +18,12 @@ class GeoJsonDistanceHelper:
         """Initialise the geo distance helper."""
 
     @staticmethod
-    def extract_coordinates(geometry: Geometry) -> tuple[float, float] | None:
+    def extract_coordinates(
+        geometry: Geometry,
+    ) -> tuple[float | None, float | None]:
         """Extract the best coordinates from the feature for display."""
-        latitude = longitude = None
+        latitude: float | None = None
+        longitude: float | None = None
         if isinstance(geometry, Point):
             # Just extract latitude and longitude directly.
             latitude, longitude = geometry.latitude, geometry.longitude
