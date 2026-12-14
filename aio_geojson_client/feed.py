@@ -7,6 +7,7 @@ from collections.abc import Callable
 from datetime import datetime
 import logging
 from typing import Generic
+from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
 from aiohttp import ClientSession, client_exceptions
@@ -56,6 +57,20 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
         """Define client session timeout in seconds. Override if necessary."""
         return DEFAULT_REQUEST_TIMEOUT
 
+    def _url_for_logging(self) -> str:
+        """Return the feed URL safe to be included in log messages.
+
+        Query strings frequently contain API keys and other credentials, so
+        they are stripped from the URL before logging.
+        """
+        try:
+            parts = urlsplit(self._url)
+            # Remove credentials from the network location as well.
+            netloc = parts.netloc.rpartition("@")[2]
+            return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+        except ValueError:
+            return "invalid URL"
+
     async def _update_internal(
         self, filter_function: Callable[[list[T_FEED_ENTRY]], list[T_FEED_ENTRY]]
     ) -> tuple[str, list[T_FEED_ENTRY] | None]:
@@ -66,11 +81,11 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
                 entries: list = []
                 global_data = self._extract_from_feed(data)
                 # Extract data from feed entries.
-                if type(data) is Feature:
+                if isinstance(data, Feature):
                     entries.append(
                         self._new_entry(self._home_coordinates, data, global_data)
                     )
-                elif type(data) is FeatureCollection:
+                elif isinstance(data, FeatureCollection):
                     entries = [
                         self._new_entry(self._home_coordinates, feature, global_data)
                         for feature in data.features
@@ -119,24 +134,29 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
                     return UPDATE_OK, feature_collection
                 except client_exceptions.ClientError as client_error:
                     _LOGGER.warning(
-                        "Fetching data from %s failed with %s", self._url, client_error
+                        "Fetching data from %s failed with %s",
+                        self._url_for_logging(),
+                        client_error,
                     )
                     return UPDATE_ERROR, None
                 except ValueError as value_ex:
                     _LOGGER.warning(
-                        "Unable to parse JSON from %s: %s", self._url, value_ex
+                        "Unable to parse JSON from %s: %s",
+                        self._url_for_logging(),
+                        value_ex,
                     )
                     return UPDATE_ERROR, None
         except client_exceptions.ClientError as client_error:
             _LOGGER.warning(
                 "Requesting data from %s failed with client error: %s",
-                self._url,
+                self._url_for_logging(),
                 client_error,
             )
             return UPDATE_ERROR, None
         except TimeoutError:
             _LOGGER.warning(
-                "Requesting data from %s failed with timeout error", self._url
+                "Requesting data from %s failed with timeout error",
+                self._url_for_logging(),
             )
             return UPDATE_ERROR, None
 
@@ -162,12 +182,10 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
             )
         )
         # Filter by distance.
-        filter_radius = (
-            filter_overrides.radius
-            if filter_overrides and filter_overrides.radius
-            else self._filter_radius
-        )
-        if filter_radius:
+        filter_radius = self._filter_radius
+        if filter_overrides is not None and filter_overrides.radius is not None:
+            filter_radius = filter_overrides.radius
+        if filter_radius is not None:
             filtered_entries = list(
                 filter(
                     lambda entry: entry.distance_to_home <= filter_radius,

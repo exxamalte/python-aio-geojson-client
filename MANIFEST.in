@@ -1,1 +1,2 @@
 prune tests
+include aio_geojson_client/py.typed

@@ -32,12 +32,20 @@ class Polygon(Geometry):
 
     @property
     def edges(self) -> list[tuple[Point, Point]]:
-        """Return all edges of this polygon."""
+        """Return all edges of this polygon.
+
+        Per RFC 7946 a polygon ring must be closed explicitly (first point
+        equals last point). For robustness, rings that are not closed are
+        treated as if they were.
+        """
         edges = []
         for i in range(1, len(self.points)):
             previous = self.points[i - 1]
             current = self.points[i]
             edges.append((previous, current))
+        if len(self.points) > 2 and self.points[0] != self.points[-1]:
+            # Close the ring implicitly.
+            edges.append((self.points[-1], self.points[0]))
         return edges
 
     @property

@@ -6,7 +6,7 @@ import logging
 
 from haversine import haversine
 
-from .geometries import Geometry, Point, Polygon
+from .geometries import Geometry, Line, Point, Polygon
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ class GeoJsonDistanceHelper:
         if isinstance(geometry, Point):
             # Just extract latitude and longitude directly.
             latitude, longitude = geometry.latitude, geometry.longitude
-        elif isinstance(geometry, Polygon):
+        elif isinstance(geometry, (Polygon, Line)):
             centroid = geometry.centroid
             latitude, longitude = centroid.latitude, centroid.longitude
             _LOGGER.debug("Centroid of %s is %s", geometry, (latitude, longitude))
@@ -42,6 +42,8 @@ class GeoJsonDistanceHelper:
             distance = GeoJsonDistanceHelper._distance_to_point(coordinates, geometry)
         elif isinstance(geometry, Polygon):
             distance = GeoJsonDistanceHelper._distance_to_polygon(coordinates, geometry)
+        elif isinstance(geometry, Line):
+            distance = GeoJsonDistanceHelper._distance_to_line(coordinates, geometry)
         else:
             _LOGGER.debug("Not implemented: %s", type(geometry))
         return distance
@@ -76,6 +78,25 @@ class GeoJsonDistanceHelper:
                 distance, GeoJsonDistanceHelper._distance_to_edge(coordinates, edge)
             )
         _LOGGER.debug("Distance between %s and %s: %s", coordinates, polygon, distance)
+        return distance
+
+    @staticmethod
+    def _distance_to_line(coordinates: tuple[float, float], line: Line) -> float:
+        """Calculate the distance between coordinates and the line."""
+        distance = float("inf")
+        # Calculate distance from line by calculating the distance
+        # to each point of the line.
+        for line_point in line.points:
+            distance = min(
+                distance,
+                GeoJsonDistanceHelper._distance_to_point(coordinates, line_point),
+            )
+        # Next calculate the distance to each edge of the line.
+        for edge in line.edges:
+            distance = min(
+                distance, GeoJsonDistanceHelper._distance_to_edge(coordinates, edge)
+            )
+        _LOGGER.debug("Distance between %s and %s: %s", coordinates, line, distance)
         return distance
 
     @staticmethod
@@ -125,18 +146,21 @@ class GeoJsonDistanceHelper:
             ax += 360.0
         if bx < 0:
             bx += 360.0
-        if ay > by or ax > bx:
-            ax, ay, bx, by = bx, by, ax, ay
-        dx = abs(bx - ax)
-        dy = abs(by - ay)
-        shortest_length = ((dx * (px - ax)) + (dy * (py - ay))) / (
-            (dx * dx) + (dy * dy)
-        )
-        rx = ax + dx * shortest_length
-        ry = ay + dy * shortest_length
-        if bx >= rx >= ax and by >= ry >= ay:
-            if rx > 180:
-                # Correct longitude.
-                rx -= 360.0
-            return Point(ry, rx)
-        return None
+        # Project the point vector onto the edge vector. This correctly
+        # handles edges with a negative slope, which a delta-based approach
+        # with absolute values would mirror around the x-axis.
+        ab_x = bx - ax
+        ab_y = by - ay
+        edge_length_squared = (ab_x * ab_x) + (ab_y * ab_y)
+        if edge_length_squared == 0:
+            return None
+        ratio = ((px - ax) * ab_x + (py - ay) * ab_y) / edge_length_squared
+        # The perpendicular point must be located on the edge itself.
+        if not 0.0 <= ratio <= 1.0:
+            return None
+        rx = ax + ab_x * ratio
+        ry = ay + ab_y * ratio
+        if rx > 180:
+            # Correct longitude.
+            rx -= 360.0
+        return Point(ry, rx)
