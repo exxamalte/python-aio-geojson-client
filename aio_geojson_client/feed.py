@@ -100,6 +100,7 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
                 self._last_timestamp = self._extract_last_timestamp(filtered_entries)
                 return UPDATE_OK, filtered_entries
             # Should not happen.
+            self._last_timestamp = None
             return UPDATE_OK, None
         if status == UPDATE_OK_NO_DATA:
             # Happens for example if the server returns 304
