@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-import asyncio
 from collections.abc import Callable
 from datetime import datetime
 import logging
@@ -26,7 +25,7 @@ from .consts import (
 _LOGGER = logging.getLogger(__name__)
 
 
-class GeoJsonFeed(Generic[T_FEED_ENTRY], ABC):
+class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
     """Geo JSON feed base class."""
 
     def __init__(
@@ -92,12 +91,10 @@ class GeoJsonFeed(Generic[T_FEED_ENTRY], ABC):
 
     async def update(self) -> tuple[str, list[T_FEED_ENTRY] | None]:
         """Update from external source and return filtered entries."""
-        return await self._update_internal(
-            lambda entries: self._filter_entries(entries)
-        )
+        return await self._update_internal(self._filter_entries)
 
     async def update_override(
-        self, filter_overrides: T_FILTER_DEFINITION = None
+        self, filter_overrides: T_FILTER_DEFINITION | None = None
     ) -> tuple[str, list[T_FEED_ENTRY] | None]:
         """Update from external source and return filtered entries with ability to override filter conditions."""
         return await self._update_internal(
@@ -132,14 +129,14 @@ class GeoJsonFeed(Generic[T_FEED_ENTRY], ABC):
                     return UPDATE_ERROR, None
         except client_exceptions.ClientError as client_error:
             _LOGGER.warning(
-                "Requesting data from %s failed with " "client error: %s",
+                "Requesting data from %s failed with client error: %s",
                 self._url,
                 client_error,
             )
             return UPDATE_ERROR, None
-        except asyncio.TimeoutError:
+        except TimeoutError:
             _LOGGER.warning(
-                "Requesting data from %s failed with " "timeout error", self._url
+                "Requesting data from %s failed with timeout error", self._url
             )
             return UPDATE_ERROR, None
 
@@ -148,7 +145,9 @@ class GeoJsonFeed(Generic[T_FEED_ENTRY], ABC):
         return self._filter_entries_override(entries, None)
 
     def _filter_entries_override(
-        self, entries: list[T_FEED_ENTRY], filter_overrides: T_FILTER_DEFINITION = None
+        self,
+        entries: list[T_FEED_ENTRY],
+        filter_overrides: T_FILTER_DEFINITION | None = None,
     ) -> list[T_FEED_ENTRY]:
         """Filter the provided entries with ability to override filter definitions."""
         filtered_entries = entries
@@ -156,8 +155,9 @@ class GeoJsonFeed(Generic[T_FEED_ENTRY], ABC):
         # Always remove entries without geometry
         filtered_entries = list(
             filter(
-                lambda entry: entry.geometries is not None
-                and len(entry.geometries) >= 1,
+                lambda entry: (
+                    entry.geometries is not None and len(entry.geometries) >= 1
+                ),
                 filtered_entries,
             )
         )

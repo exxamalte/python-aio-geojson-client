@@ -11,11 +11,11 @@ class GeoJsonFeedFilterDefinition:
         self._radius = radius
 
     @property
-    def radius(self) -> float:
+    def radius(self) -> float | None:
         """Return the radius."""
         return self._radius
 
     @radius.setter
-    def radius(self, value: float):
+    def radius(self, value: float | None):
         """Set radius."""
         self._radius = value

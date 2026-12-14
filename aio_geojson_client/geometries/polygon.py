@@ -19,7 +19,7 @@ class Polygon(Geometry):
 
     def __hash__(self) -> int:
         """Return unique hash of this polygon."""
-        return hash(self.points)
+        return hash(tuple(self.points))
 
     def __eq__(self, other: object) -> bool:
         """Return if this object is equal to other object."""

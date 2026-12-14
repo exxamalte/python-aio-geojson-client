@@ -44,6 +44,13 @@ class FeedManagerBase:
         self, status: str, feed_entries: list[T_FEED_ENTRY] | None
     ):
         """Update the feed and then update connected entities."""
+        if status == UPDATE_OK and feed_entries is None:
+            # Defensive: a feed should not report UPDATE_OK without a list of
+            # entries; treat it as an empty list instead of crashing.
+            _LOGGER.warning(
+                "Feed %s reported a successful update without data", self._feed
+            )
+            feed_entries = []
         # Record current time of update.
         self._last_update = datetime.now()
         count_created = 0
@@ -77,7 +84,9 @@ class FeedManagerBase:
         status, feed_entries = await self._feed.update()
         await self._update_internal(status, feed_entries)
 
-    async def update_override(self, filter_overrides: T_FILTER_DEFINITION = None):
+    async def update_override(
+        self, filter_overrides: T_FILTER_DEFINITION | None = None
+    ):
         """Update the feed and then update connected entities."""
         status, feed_entries = await self._feed.update_override(
             filter_overrides=filter_overrides

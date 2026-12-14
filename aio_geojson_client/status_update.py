@@ -8,7 +8,7 @@ from datetime import datetime
 class StatusUpdate:
     """Status Update class."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0917
         self,
         status: str,
         last_update: datetime | None,

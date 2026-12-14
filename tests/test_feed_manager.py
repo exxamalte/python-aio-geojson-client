@@ -3,11 +3,12 @@
 import asyncio
 from http import HTTPStatus
 from unittest import mock as async_mock
+from unittest.mock import AsyncMock, MagicMock
 
 import aiohttp
 import pytest
 
-from aio_geojson_client.consts import UPDATE_OK_NO_DATA
+from aio_geojson_client.consts import UPDATE_OK, UPDATE_OK_NO_DATA
 from aio_geojson_client.feed_manager import FeedManagerBase
 from aio_geojson_client.filter_definition import GeoJsonFeedFilterDefinition
 from tests import MockGeoJsonFeed
@@ -264,3 +265,54 @@ async def test_feed_manager_with_status_callback(mock_aiointercept):
         assert status_update[0].last_update_successful is not None
         assert status_update[0].last_update_successful == last_update_successful
         assert status_update[0].total == 0
+
+
+@pytest.mark.asyncio
+async def test_feed_manager_update_ok_without_entries():
+    """Test the feed manager handles a successful update without entries."""
+    feed = MagicMock()
+    feed.update = AsyncMock(return_value=(UPDATE_OK, None))
+
+    generated_entity_external_ids = []
+    updated_entity_external_ids = []
+    removed_entity_external_ids = []
+    status_update = []
+
+    async def _generate_entity(external_id):
+        """Generate new entity."""
+        generated_entity_external_ids.append(external_id)
+
+    async def _update_entity(external_id):
+        """Update entity."""
+        updated_entity_external_ids.append(external_id)
+
+    async def _remove_entity(external_id):
+        """Remove entity."""
+        removed_entity_external_ids.append(external_id)
+
+    async def _status(status_details):
+        """Capture status update details."""
+        status_update.append(status_details)
+
+    feed_manager = FeedManagerBase(
+        feed, _generate_entity, _update_entity, _remove_entity, _status
+    )
+    await feed_manager.update()
+    assert feed_manager.feed_entries == {}
+    assert feed_manager.last_update is not None
+    assert feed_manager.last_update_successful is not None
+    assert len(generated_entity_external_ids) == 0
+    assert len(updated_entity_external_ids) == 0
+    assert len(removed_entity_external_ids) == 0
+    assert status_update[0].status == UPDATE_OK
+    assert status_update[0].total == 0
+
+
+def test_filter_definition():
+    """Test the filter definition."""
+    filter_definition = GeoJsonFeedFilterDefinition()
+    assert filter_definition.radius is None
+    filter_definition.radius = 100.0
+    assert filter_definition.radius == 100.0
+    filter_definition.radius = None
+    assert filter_definition.radius is None
