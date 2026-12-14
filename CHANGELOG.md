@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+* Fixed the last timestamp of a feed not being cleared when a successful update returned no data. The README now documents when `last_timestamp` is `None`.
 * Feeds responding with HTTP 304 (Not Modified) are now handled as a successful update without new data (`UPDATE_OK_NO_DATA`) instead of resulting in an error.
 * Full static type checking: the library now passes mypy without errors; mypy configuration was added and a mypy check was integrated into the CI lint job.
 * Improved and corrected type annotations throughout the library (geometry classes, feed manager attributes, distance helper, abstract method signatures) - annotation-only changes without runtime behaviour changes.

@@ -75,3 +75,7 @@ different dates:
   This requires that the underlying feed data actually contains a suitable 
   date. This date may be useful if the consumer of this library wants to 
   process feed entries differently if they haven't actually been updated.
+  `last_timestamp` is `None` if the latest update contained no entries (for
+  example because the feed is empty or all entries were filtered out) or if the
+  latest update failed. If the server responds with HTTP 304 (not modified),
+  the previous value is kept.

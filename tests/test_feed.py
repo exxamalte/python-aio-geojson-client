@@ -1,6 +1,7 @@
 """Test for the generic geojson feed."""
 
 import asyncio
+from datetime import UTC, datetime
 from http import HTTPStatus
 from unittest.mock import MagicMock
 
@@ -15,6 +16,8 @@ from aio_geojson_client.geometries.point import Point
 from aio_geojson_client.geometries.polygon import Polygon
 from tests import MockGeoJsonFeed
 from tests.utils import load_fixture
+
+LAST_TIMESTAMP = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
 
 
 @pytest.mark.asyncio
@@ -400,6 +403,50 @@ def test_url_for_logging():
         "https://user:pass@test.url:8443/path/to/feed?api_key=SECRET#fragment",
     )
     assert feed._url_for_logging() == "https://test.url:8443/path/to/feed"  # noqa: SLF001
+
+
+@pytest.mark.asyncio
+class _TimestampMockGeoJsonFeed(MockGeoJsonFeed):
+    """Mock geojson feed that reports a last timestamp for non-empty data."""
+
+    def _extract_last_timestamp(self, feed_entries) -> datetime | None:
+        return LAST_TIMESTAMP if feed_entries else None
+
+
+@pytest.mark.asyncio
+async def test_last_timestamp_reset_on_empty_data(mock_aiointercept):
+    """Test the last timestamp is cleared when the feed returns no data."""
+    home_coordinates = (-31.0, 151.0)
+    mock_aiointercept.get(
+        "http://test.url/testpath",
+        status=HTTPStatus.OK,
+        body=load_fixture("generic_feed_1.json"),
+    )
+
+    async with aiohttp.ClientSession() as websession:
+        feed = _TimestampMockGeoJsonFeed(
+            websession, home_coordinates, "http://test.url/testpath"
+        )
+        status, entries = await feed.update()
+        assert status == UPDATE_OK
+        assert feed.last_timestamp == LAST_TIMESTAMP
+
+        # A 304 means nothing changed, so the last timestamp is kept.
+        mock_aiointercept.get(
+            "http://test.url/testpath", status=HTTPStatus.NOT_MODIFIED
+        )
+        status, entries = await feed.update()
+        assert status == UPDATE_OK_NO_DATA
+        assert feed.last_timestamp == LAST_TIMESTAMP
+
+        # Successful response without any data clears the last timestamp.
+        mock_aiointercept.get(
+            "http://test.url/testpath", status=HTTPStatus.OK, body="null"
+        )
+        status, entries = await feed.update()
+        assert status == UPDATE_OK
+        assert entries is None
+        assert feed.last_timestamp is None
 
 
 @pytest.mark.asyncio
