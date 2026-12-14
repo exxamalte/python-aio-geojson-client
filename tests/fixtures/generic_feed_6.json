@@ -1,0 +1,103 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPoint",
+        "coordinates": [[150.5, -35.5], [151.5, -33.5]]
+      },
+      "properties": {
+        "title": "Title 1",
+        "id": "6101"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [[150.0, -30.0], [155.0, -30.0], [155.0, -25.0], [150.0, -25.0], [150.0, -30.0]]
+          ],
+          [
+            [[145.0, -40.0], [146.0, -40.0], [146.0, -39.0], [145.0, -39.0], [145.0, -40.0]]
+          ]
+        ]
+      },
+      "properties": {
+        "title": "Title 2",
+        "id": "6102"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[150.0, -31.0], [151.0, -32.0]]
+      },
+      "properties": {
+        "title": "Title 3",
+        "id": "6103"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiLineString",
+        "coordinates": [
+          [[150.0, -31.0], [151.0, -32.0]],
+          [[148.0, -34.0], [149.0, -35.0]]
+        ]
+      },
+      "properties": {
+        "title": "Title 4",
+        "id": "6104"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [150.0, -35.0],
+            [151.0, -35.0],
+            [151.0, -36.0],
+            [150.0, -36.0]
+          ]
+        ]
+      },
+      "properties": {
+        "title": "Title 5",
+        "id": "6105"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [152.0, -37.0],
+            [153.0, -37.0],
+            [153.0, -38.0],
+            [152.0, -38.0],
+            [152.0, -37.0]
+          ],
+          [
+            [152.4, -37.4],
+            [152.6, -37.4],
+            [152.6, -37.6],
+            [152.4, -37.6],
+            [152.4, -37.4]
+          ]
+        ]
+      },
+      "properties": {
+        "title": "Title 6",
+        "id": "6106"
+      }
+    }
+  ]
+}
