@@ -5,6 +5,7 @@ from unittest.mock import ANY, MagicMock
 import pytest
 
 from aio_geojson_client.geojson_distance_helper import GeoJsonDistanceHelper
+from aio_geojson_client.geometries.line import Line
 from aio_geojson_client.geometries.point import Point
 from aio_geojson_client.geometries.polygon import Polygon
 
@@ -180,3 +181,61 @@ def test_perpendicular_point_edge_case():
     edge = (Point(-31.0, 150.0), Point(-31.0, 150.0))
     result = GeoJsonDistanceHelper._perpendicular_point(edge, ANY)  # noqa: SLF001
     assert result is None
+
+
+def test_perpendicular_point_outside_segment():
+    """Test perpendicular point beyond the end of the edge."""
+    edge = (Point(-31.0, 150.0), Point(-32.0, 151.0))
+    result = GeoJsonDistanceHelper._perpendicular_point(  # noqa: SLF001
+        edge, Point(-35.0, 154.0)
+    )
+    assert result is None
+
+
+def test_perpendicular_point_negative_slope():
+    """Test perpendicular point for an edge with a negative slope.
+
+    Longitude increases while latitude decreases. The old implementation
+    mirrored such edges and was unable to find the perpendicular point.
+    """
+    edge = (Point(-31.0, 150.0), Point(-32.0, 151.0))
+    point = Point(-31.3, 150.3)
+    result = GeoJsonDistanceHelper._perpendicular_point(edge, point)  # noqa: SLF001
+    assert result is not None
+    assert result.latitude == pytest.approx(-31.3, abs=1e-9)
+    assert result.longitude == pytest.approx(150.3, abs=1e-9)
+
+
+def test_extract_coordinates_from_line():
+    """Test extracting coordinates from line."""
+    line = Line([Point(-30.0, 151.0), Point(-30.5, 151.5)])
+    latitude, longitude = GeoJsonDistanceHelper.extract_coordinates(line)
+    assert latitude == pytest.approx(-30.25)
+    assert longitude == pytest.approx(151.25)
+
+
+def test_distance_to_line():
+    """Test calculating distance to a line."""
+    line = Line([Point(-31.0, 150.0), Point(-32.0, 151.0)])
+    # Home coordinates are on the line itself.
+    distance = GeoJsonDistanceHelper.distance_to_geometry((-31.5, 150.5), line)
+    assert distance == pytest.approx(0.0, abs=1e-6)
+    # Home coordinates are off the line.
+    distance = GeoJsonDistanceHelper.distance_to_geometry((-31.0, 151.0), line)
+    assert distance == pytest.approx(73.1, abs=0.1)
+
+
+def test_distance_to_unclosed_polygon():
+    """Test calculating distance to a polygon with an unclosed ring."""
+    polygon = Polygon(
+        [
+            Point(30.0, 150.0),
+            Point(30.0, 151.0),
+            Point(31.0, 151.0),
+            Point(31.0, 150.0),
+        ]
+    )
+    # Coordinates are right next to the implicit closing edge at longitude
+    # 150.0, while the closest polygon point is more than 50 km away.
+    distance = GeoJsonDistanceHelper.distance_to_geometry((30.5, 149.98), polygon)
+    assert distance == pytest.approx(1.9, abs=0.1)

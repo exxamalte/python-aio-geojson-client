@@ -1,5 +1,21 @@
 # Changes
 
+## Unreleased
+* Fixed `Polygon` objects not being hashable (`__hash__` raised a `TypeError`).
+* Fixed feed manager crashing when a feed reports a successful update without any entries.
+* Added support for the GeoJSON geometry types `MultiPoint`, `MultiLineString` and `MultiPolygon`; they are no longer silently dropped by the entry filtering.
+* Added a new `Line` geometry class (in `aio_geojson_client.geometries`) used to represent GeoJSON `LineString` geometries, including distance and coordinate calculations for lines.
+* Polygon rings that are not explicitly closed are now treated as closed, fixing containment checks and distance calculations for such polygons.
+* Fixed perpendicular point calculation for polygon/line edges with a negative slope, which previously resulted in overestimated distances.
+* A filter radius of 0 is now respected as a valid radius instead of disabling the radius filter.
+* URLs in log messages are sanitized: query strings (which often contain API keys) and basic auth credentials are no longer logged.
+* Added `py.typed` marker so downstream libraries can use the type hints of this library.
+* Improved type hints (explicit optional parameters, filter definition radius).
+* Feed objects `Feature` and `FeatureCollection` are now recognized via `isinstance`, so subclasses of these are supported.
+* Publishing to PyPI is now done via a GitHub Actions workflow using trusted publishing; a local `.pypirc` with credentials is no longer required.
+* Added linting (ruff check and format) to the CI workflow.
+* Various additional unit tests; coverage improved to 99%.
+
 ## 2026.6.0 (28/06/2026)
 * Added Python 3.13 support.
 * Added Python 3.14 support.

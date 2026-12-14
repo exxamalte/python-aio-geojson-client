@@ -46,6 +46,9 @@ Repository = "https://github.com/exxamalte/python-aio-geojson-client"
 Issues = "https://github.com/exxamalte/python-aio-geojson-client/issues"
 Changelog = "https://github.com/exxamalte/python-aio-geojson-client/blob/master/CHANGELOG.md"
 
+[tool.setuptools.package-data]
+aio_geojson_client = ["py.typed"]
+
 [tool.ruff.lint]
 select = [
     "A001", # Variable {name} is shadowing a Python builtin

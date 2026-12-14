@@ -1,6 +1,6 @@
 """Test geometries."""
 
-from aio_geojson_client.geometries import Point, Polygon
+from aio_geojson_client.geometries import Line, Point, Polygon
 
 
 def test_point():
@@ -104,3 +104,45 @@ def test_point_in_polygon_2():
     assert not polygon.is_inside(Point(34.0, -29.0))
     # 6. Invalid point
     assert not polygon.is_inside(None)
+
+
+def test_polygon_unclosed_ring():
+    """Test polygon with a ring that isn't closed explicitly."""
+    polygon = Polygon(
+        [
+            Point(30.0, 150.0),
+            Point(30.0, 151.0),
+            Point(31.0, 151.0),
+            Point(31.0, 150.0),
+        ]
+    )
+    # The closing edge from the last to the first point is added implicitly.
+    assert len(polygon.edges) == 4
+    assert polygon.edges[-1] == (Point(31.0, 150.0), Point(30.0, 150.0))
+    assert polygon.is_inside(Point(30.5, 150.5))
+    assert not polygon.is_inside(Point(30.5, 149.9))
+
+
+def test_line():
+    """Test line."""
+    line = Line(
+        [
+            Point(-30.0, 150.0),
+            Point(-30.5, 151.0),
+            Point(-31.0, 152.0),
+        ]
+    )
+    assert len(line.points) == 3
+    assert len(line.edges) == 2
+    assert line.centroid.latitude == -30.5
+    assert line.centroid.longitude == 151.0
+    assert repr(line) == "<Line(centroid=<Point(latitude=-30.5, longitude=151.0)>)>"
+
+
+def test_line_equality():
+    """Test lines."""
+    line1 = Line([Point(30.0, 30.0), Point(31.0, 31.0)])
+    line2 = Line([Point(30.0, 30.0), Point(31.0, 31.0)])
+    assert line1 == line2
+    assert hash(line1) == hash(line2)
+    assert len({line1, line2}) == 1

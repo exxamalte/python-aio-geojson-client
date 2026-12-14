@@ -10,6 +10,7 @@ import pytest
 
 from aio_geojson_client.consts import UPDATE_ERROR, UPDATE_OK
 from aio_geojson_client.filter_definition import GeoJsonFeedFilterDefinition
+from aio_geojson_client.geometries.line import Line
 from aio_geojson_client.geometries.point import Point
 from aio_geojson_client.geometries.polygon import Polygon
 from tests import MockGeoJsonFeed
@@ -275,3 +276,140 @@ async def test_unsupported_object(mock_aiointercept, caplog):
             "Unsupported GeoJSON object found: <class 'geojson.geometry.Point'>"
             in caplog.text
         )
+
+
+@pytest.mark.asyncio
+async def test_update_all_geometry_types(mock_aiointercept):
+    """Test updating feed with all supported GeoJSON geometry types."""
+    home_coordinates = (-31.0, 151.0)
+    mock_aiointercept.get(
+        "http://test.url/testpath",
+        status=HTTPStatus.OK,
+        body=load_fixture("generic_feed_6.json"),
+    )
+
+    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+        feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
+        status, entries = await feed.update()
+        assert status == UPDATE_OK
+        assert entries is not None
+        assert len(entries) == 6
+
+        # MultiPoint becomes a list of points.
+        feed_entry = entries[0]
+        assert feed_entry.external_id == "6101"
+        assert len(feed_entry.geometries) == 2
+        assert all(isinstance(geometry, Point) for geometry in feed_entry.geometries)
+        assert feed_entry.coordinates == (-35.5, 150.5)
+
+        # MultiPolygon becomes a list of polygons (outer rings only).
+        feed_entry = entries[1]
+        assert feed_entry.external_id == "6102"
+        assert len(feed_entry.geometries) == 2
+        assert all(isinstance(geometry, Polygon) for geometry in feed_entry.geometries)
+        # Home is 1 degree of latitude south of the southern edge.
+        assert feed_entry.distance_to_home == pytest.approx(111.2, abs=0.1)
+
+        # LineString becomes a line.
+        feed_entry = entries[2]
+        assert feed_entry.external_id == "6103"
+        assert len(feed_entry.geometries) == 1
+        assert isinstance(feed_entry.geometries[0], Line)
+        # Home is closest to the perpendicular point in the middle of the
+        # line, which is nearer than both end points.
+        assert feed_entry.distance_to_home == pytest.approx(73.1, abs=0.1)
+
+        # MultiLineString becomes a list of lines.
+        feed_entry = entries[3]
+        assert feed_entry.external_id == "6104"
+        assert len(feed_entry.geometries) == 2
+        assert all(isinstance(geometry, Line) for geometry in feed_entry.geometries)
+
+        # Polygon with an unclosed ring is treated as closed.
+        feed_entry = entries[4]
+        assert feed_entry.external_id == "6105"
+        assert len(feed_entry.geometries) == 1
+        polygon = feed_entry.geometries[0]
+        assert len(polygon.points) == 4
+        assert len(polygon.edges) == 4
+
+        # Polygon with a hole is treated as if it didn't have a hole.
+        feed_entry = entries[5]
+        assert feed_entry.external_id == "6106"
+        assert len(feed_entry.geometries) == 1
+        assert len(feed_entry.geometries[0].points) == 5
+
+        # Geometries are cached across property accesses.
+        assert feed_entry.geometries is feed_entry.geometries
+
+
+@pytest.mark.asyncio
+async def test_update_with_zero_filter_radius(mock_aiointercept):
+    """Test a filter radius of 0 filters everything but entries at home."""
+    home_coordinates = (-37.0, 150.0)
+
+    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+        feed = MockGeoJsonFeed(
+            websession, home_coordinates, "http://test.url/testpath", filter_radius=0.0
+        )
+        mock_aiointercept.get(
+            "http://test.url/testpath",
+            status=HTTPStatus.OK,
+            body=load_fixture("generic_feed_1.json"),
+        )
+        status, entries = await feed.update()
+        assert status == UPDATE_OK
+        assert entries is not None
+        assert len(entries) == 0
+
+        # A radius of 0 works as an override as well.
+        feed = MockGeoJsonFeed(
+            websession, home_coordinates, "http://test.url/testpath", filter_radius=90.0
+        )
+        mock_aiointercept.get(
+            "http://test.url/testpath",
+            status=HTTPStatus.OK,
+            body=load_fixture("generic_feed_1.json"),
+        )
+        status, entries = await feed.update_override(
+            filter_overrides=GeoJsonFeedFilterDefinition(radius=0.0)
+        )
+        assert status == UPDATE_OK
+        assert entries is not None
+        assert len(entries) == 0
+
+        # An override without a radius falls back to the feed's radius.
+        mock_aiointercept.get(
+            "http://test.url/testpath",
+            status=HTTPStatus.OK,
+            body=load_fixture("generic_feed_1.json"),
+        )
+        status, entries = await feed.update_override(
+            filter_overrides=GeoJsonFeedFilterDefinition()
+        )
+        assert status == UPDATE_OK
+        assert entries is not None
+        assert len(entries) == 4
+
+
+def test_url_for_logging():
+    """Test that URLs are sanitized before being logged."""
+    feed = MockGeoJsonFeed(
+        MagicMock(),
+        (-31.0, 151.0),
+        "https://user:pass@test.url:8443/path/to/feed?api_key=SECRET#fragment",
+    )
+    assert feed._url_for_logging() == "https://test.url:8443/path/to/feed"  # noqa: SLF001
+
+
+@pytest.mark.asyncio
+async def test_update_ok_without_data(mock_aiointercept):
+    """Test a feed response without any JSON payload."""
+    home_coordinates = (-31.0, 151.0)
+    mock_aiointercept.get("http://test.url/testpath", status=HTTPStatus.OK, body="null")
+
+    async with aiohttp.ClientSession(loop=asyncio.get_running_loop()) as websession:
+        feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
+        status, entries = await feed.update()
+        assert status == UPDATE_OK
+        assert entries is None
