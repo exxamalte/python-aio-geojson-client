@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+* **Breaking:** a successful response that isn't a GeoJSON `Feature` or `FeatureCollection` (for example `null`, `[]`, `{}`, `42` or a bare geometry) is now reported as `UPDATE_ERROR` instead of `UPDATE_OK` with no entries. The library only supports GeoJSON feeds.
 * Feed entries without an external id are now skipped with a warning by the feed manager, instead of being passed to the entity callbacks as `None`.
 * Fixed overlapping feed manager updates creating the same entities twice. Updates are now serialised, so concurrent calls to `update` or `update_override` wait for each other.
 * Fixed the last timestamp of a feed not being cleared when a successful update returned no data. The README now documents when `last_timestamp` is `None`.

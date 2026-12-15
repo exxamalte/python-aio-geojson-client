@@ -81,27 +81,25 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
         """Update from external source and return filtered entries."""
         status, data = await self._fetch()
         if status == UPDATE_OK:
-            if data:
-                entries: list = []
-                global_data = self._extract_from_feed(data)
-                # Extract data from feed entries.
-                if isinstance(data, Feature):
-                    entries.append(
-                        self._new_entry(self._home_coordinates, data, global_data)
-                    )
-                elif isinstance(data, FeatureCollection):
-                    entries = [
-                        self._new_entry(self._home_coordinates, feature, global_data)
-                        for feature in data.features
-                    ]
-                else:
-                    _LOGGER.warning("Unsupported GeoJSON object found: %s", type(data))
-                filtered_entries = filter_function(entries)
-                self._last_timestamp = self._extract_last_timestamp(filtered_entries)
-                return UPDATE_OK, filtered_entries
-            # Should not happen.
-            self._last_timestamp = None
-            return UPDATE_OK, None
+            if not isinstance(data, (Feature, FeatureCollection)):
+                _LOGGER.warning("Unsupported GeoJSON object found: %s", type(data))
+                self._last_timestamp = None
+                return UPDATE_ERROR, None
+            entries: list = []
+            global_data = self._extract_from_feed(data)
+            # Extract data from feed entries.
+            if isinstance(data, Feature):
+                entries.append(
+                    self._new_entry(self._home_coordinates, data, global_data)
+                )
+            else:
+                entries = [
+                    self._new_entry(self._home_coordinates, feature, global_data)
+                    for feature in data.features
+                ]
+            filtered_entries = filter_function(entries)
+            self._last_timestamp = self._extract_last_timestamp(filtered_entries)
+            return UPDATE_OK, filtered_entries
         if status == UPDATE_OK_NO_DATA:
             # Happens for example if the server returns 304
             return UPDATE_OK_NO_DATA, None
