@@ -3,6 +3,7 @@
 ## Unreleased
 * **Breaking:** a successful response that isn't a GeoJSON `Feature` or `FeatureCollection` (for example `null`, `[]`, `{}`, `42` or a bare geometry) is now reported as `UPDATE_ERROR` instead of `UPDATE_OK` with no entries. The library only supports GeoJSON feeds.
 * Fixed the centroid of closed polygon rings being biased towards the first vertex, because the repeated closing point was counted twice. The `coordinates` reported for polygon entries change accordingly, though distances are unaffected.
+* README updated: status codes, supported geometries and how coordinates and distances are calculated, and feed manager behaviour for entries without an ID and for overlapping updates.
 * Improved type hints of the internal feed fetch method (`headers`, `params` and the returned GeoJSON object) and of `_extract_from_feed`, which also accepts a single `Feature`.
 * Added mypy to the pre-commit hooks, so type errors in the library are caught before committing.
 * Publishing to PyPI now runs the full CI workflow (lint and tests on all supported Python versions) first, and only publishes if it passes. The release tag must also match the version in `pyproject.toml`.
