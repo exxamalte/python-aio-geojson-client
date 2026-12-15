@@ -211,7 +211,7 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
         return filtered_entries
 
     @abstractmethod
-    def _extract_from_feed(self, feed: FeatureCollection) -> dict | None:
+    def _extract_from_feed(self, feed: Feature | FeatureCollection) -> dict | None:
         """Extract global metadata from feed."""
         return None
 
