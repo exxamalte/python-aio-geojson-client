@@ -23,6 +23,7 @@ from .consts import (
     UPDATE_OK,
     UPDATE_OK_NO_DATA,
 )
+from .exceptions import MALFORMED_DATA_ERRORS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,15 +89,17 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
             entries: list = []
             global_data = self._extract_from_feed(data)
             # Extract data from feed entries.
-            if isinstance(data, Feature):
-                entries.append(
-                    self._new_entry(self._home_coordinates, data, global_data)
-                )
-            else:
-                entries = [
-                    self._new_entry(self._home_coordinates, feature, global_data)
-                    for feature in data.features
-                ]
+            features = [data] if isinstance(data, Feature) else data.features
+            for feature in features:
+                if not isinstance(feature, Feature):
+                    _LOGGER.warning("Skipping malformed feature: %s", feature)
+                    continue
+                try:
+                    entries.append(
+                        self._new_entry(self._home_coordinates, feature, global_data)
+                    )
+                except MALFORMED_DATA_ERRORS as ex:
+                    _LOGGER.warning("Skipping malformed feature: %s", ex)
             filtered_entries = filter_function(entries)
             self._last_timestamp = self._extract_last_timestamp(filtered_entries)
             return UPDATE_OK, filtered_entries
@@ -148,7 +151,7 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
                         client_error,
                     )
                     return UPDATE_ERROR, None
-                except ValueError as value_ex:
+                except (TypeError, ValueError) as value_ex:
                     _LOGGER.warning(
                         "Unable to parse JSON from %s: %s",
                         self._url_for_logging(),

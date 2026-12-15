@@ -3,6 +3,7 @@
 import asyncio
 from datetime import UTC, datetime
 from http import HTTPStatus
+import json
 from unittest.mock import MagicMock
 
 import aiohttp
@@ -252,6 +253,64 @@ async def test_update_ok_feed_feature(mock_aiointercept):
         assert feed_entry.coordinates == (-37.2345, 149.1234)
         assert round(abs(feed_entry.distance_to_home - 714.4), 1) == 0
         assert repr(feed_entry) == "<MockFeedEntry(id=3456)>"
+
+
+@pytest.mark.asyncio
+async def test_update_skips_malformed_features(mock_aiointercept, caplog):
+    """Test malformed features are skipped and the other entries are kept."""
+    home_coordinates = (-31.0, 151.0)
+    good_feature = {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [151.0, -31.0]},
+        "properties": {"id": "good"},
+    }
+    body = {
+        "type": "FeatureCollection",
+        "features": [
+            good_feature,
+            # Polygon ring with numbers instead of coordinate pairs.
+            {
+                "type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": [[1, 2, 3]]},
+                "properties": {"id": "bad-geometry"},
+            },
+            {"type": "Point", "coordinates": [151.0, -31.0]},
+        ],
+    }
+    mock_aiointercept.get(
+        "http://test.url/testpath", status=HTTPStatus.OK, body=json.dumps(body)
+    )
+
+    async with aiohttp.ClientSession() as websession:
+        feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
+        status, entries = await feed.update()
+        assert status == UPDATE_OK
+        assert [entry.external_id for entry in entries] == ["good"]
+
+    assert caplog.text.count("Skipping malformed feature") == 1
+    assert "Skipping malformed geometry" in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "body",
+    [
+        '{"type": "FeatureCollection", "features": null}',
+        '{"type": "FeatureCollection", "features": [null]}',
+    ],
+)
+async def test_update_unparseable_feature_collection(mock_aiointercept, caplog, body):
+    """Test a feature collection that geojson can't parse is an error."""
+    home_coordinates = (-31.0, 151.0)
+    mock_aiointercept.get("http://test.url/testpath", status=HTTPStatus.OK, body=body)
+
+    async with aiohttp.ClientSession() as websession:
+        feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
+        status, entries = await feed.update()
+        assert status == UPDATE_ERROR
+        assert entries is None
+
+    assert "Unable to parse JSON" in caplog.text
 
 
 @pytest.mark.asyncio
