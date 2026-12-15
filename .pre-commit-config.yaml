@@ -7,3 +7,13 @@ repos:
         args: [ --fix ]
       # Run the formatter.
       - id: ruff-format
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.4.1
+    hooks:
+      # Run the type checker on the library (tests are not type checked).
+      - id: mypy
+        files: ^aio_geojson_client/
+        additional_dependencies:
+          - aiohttp>=3.7.4,<4
+          - geojson>=3.3.0
+          - haversine>=2.9.0
