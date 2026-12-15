@@ -337,6 +337,40 @@ async def test_feed_manager_concurrent_updates():
     assert generated_entity_external_ids == ["a"]
 
 
+@pytest.mark.asyncio
+async def test_feed_manager_skips_entries_without_external_id(caplog):
+    """Test entries without an external id are skipped with a warning."""
+
+    class _Entry:
+        def __init__(self, external_id):
+            self.external_id = external_id
+
+    feed = MagicMock()
+    feed.update = AsyncMock(return_value=(UPDATE_OK, [_Entry(None), _Entry("a")]))
+
+    generated_entity_external_ids = []
+    status_update = []
+
+    async def _generate_entity(external_id):
+        """Generate new entity."""
+        generated_entity_external_ids.append(external_id)
+
+    async def _noop(external_id):
+        """Do nothing."""
+
+    async def _status(status_details):
+        """Capture status update details."""
+        status_update.append(status_details)
+
+    feed_manager = FeedManagerBase(feed, _generate_entity, _noop, _noop, _status)
+    await feed_manager.update()
+    assert generated_entity_external_ids == ["a"]
+    assert list(feed_manager.feed_entries) == ["a"]
+    assert status_update[0].total == 1
+    assert status_update[0].created == 1
+    assert "without external id" in caplog.text
+
+
 def test_filter_definition():
     """Test the filter definition."""
     filter_definition = GeoJsonFeedFilterDefinition()

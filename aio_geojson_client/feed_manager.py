@@ -53,6 +53,17 @@ class FeedManagerBase:
                 "Feed %s reported a successful update without data", self._feed
             )
             feed_entries = []
+        if feed_entries:
+            # Entities are tracked by external id, so entries without one can't be managed.
+            entries_with_id = []
+            for entry in feed_entries:
+                if entry.external_id is None:
+                    _LOGGER.warning(
+                        "Skipping feed entry without external id: %s", entry
+                    )
+                else:
+                    entries_with_id.append(entry)
+            feed_entries = entries_with_id
         # Record current time of update.
         self._last_update = datetime.now()
         count_created = 0
