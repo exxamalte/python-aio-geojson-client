@@ -53,9 +53,13 @@ class Polygon(Geometry):
     @property
     def centroid(self) -> Point:
         """Find the polygon's centroid as a best approximation."""
-        longitudes_list = [point.longitude for point in self.points]
-        latitudes_list = [point.latitude for point in self.points]
-        number_of_points = len(self.points)
+        points = self.points
+        if len(points) > 1 and points[0] == points[-1]:
+            # Don't count the closing point of a ring twice.
+            points = points[:-1]
+        longitudes_list = [point.longitude for point in points]
+        latitudes_list = [point.latitude for point in points]
+        number_of_points = len(points)
         longitude = sum(longitudes_list) / number_of_points
         latitude = sum(latitudes_list) / number_of_points
         return Point(latitude, longitude)

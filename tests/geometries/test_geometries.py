@@ -1,5 +1,7 @@
 """Test geometries."""
 
+import pytest
+
 from aio_geojson_client.geometries import Line, Point, Polygon
 
 
@@ -32,11 +34,11 @@ def test_polygon():
         ]
     )
     assert len(polygon.points) == 5
-    assert polygon.centroid.latitude == -30.32
-    assert polygon.centroid.longitude == 150.32
+    assert polygon.centroid.latitude == pytest.approx(-30.375)
+    assert polygon.centroid.longitude == pytest.approx(150.375)
     assert (
         repr(polygon) == "<Polygon(centroid="
-        "<Point(latitude=-30.32, longitude=150.32)>)>"
+        "<Point(latitude=-30.375, longitude=150.375)>)>"
     )
 
 
@@ -104,6 +106,30 @@ def test_point_in_polygon_2():
     assert not polygon.is_inside(Point(34.0, -29.0))
     # 6. Invalid point
     assert not polygon.is_inside(None)
+
+
+def test_polygon_centroid_closed_ring():
+    """Test the closing point of a ring doesn't bias the centroid."""
+    polygon = Polygon(
+        [
+            Point(0.0, 0.0),
+            Point(0.0, 2.0),
+            Point(2.0, 2.0),
+            Point(2.0, 0.0),
+            Point(0.0, 0.0),
+        ]
+    )
+    assert polygon.centroid.latitude == pytest.approx(1.0)
+    assert polygon.centroid.longitude == pytest.approx(1.0)
+
+
+def test_polygon_centroid_unclosed_ring():
+    """Test the centroid of a ring that isn't closed explicitly."""
+    polygon = Polygon(
+        [Point(0.0, 0.0), Point(0.0, 2.0), Point(2.0, 2.0), Point(2.0, 0.0)]
+    )
+    assert polygon.centroid.latitude == pytest.approx(1.0)
+    assert polygon.centroid.longitude == pytest.approx(1.0)
 
 
 def test_polygon_unclosed_ring():

@@ -153,7 +153,7 @@ async def test_update_geometries(mock_aiointercept):
         assert feed_entry.title == "Title 2"
         assert feed_entry.external_id == "2345"
         assert isinstance(feed_entry.geometries[0], Polygon)
-        assert feed_entry.coordinates == (-28.0, 152.0)
+        assert feed_entry.coordinates == (-27.5, 152.5)
 
         feed_entry = entries[2]
         assert feed_entry is not None
