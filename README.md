@@ -37,10 +37,33 @@ that override the globally defined filters.
 Status Codes
 * _OK_: Update went fine and data was retrieved. The library may still 
   return empty data, for example because no entries fulfilled the filter 
-  criteria.
-* _OK_NO_DATA_: Update went fine but no data was retrieved, for example 
-  because the server indicated that there was not update since the last request.
-* _ERROR_: Something went wrong during the update
+  criteria. Malformed features in the feed are skipped with a warning.
+* _OK_NO_DATA_: Update went fine but no data was retrieved, because the server 
+  responded with HTTP 304 (not modified) since the last request.
+* _ERROR_: Something went wrong during the update, for example the feed could 
+  not be requested, the server returned an error status, or the response is 
+  not a valid GeoJSON `Feature` or `FeatureCollection`.
+
+## Geometries
+
+Each entry's geometry is converted to one of the following types, which are 
+used to calculate `coordinates` and `distance_to_home`:
+
+* `Point`, `MultiPoint`: the points themselves.
+* `LineString`, `MultiLineString`: lines.
+* `Polygon`, `MultiPolygon`: polygons. Only the outer ring is used; holes are 
+  ignored. A ring that isn't closed explicitly is treated as closed.
+* `GeometryCollection`: the geometries it contains.
+
+Entries without a supported geometry are removed by the filters. Other 
+GeoJSON geometry types are not supported. A geometry that can't be read is 
+skipped with a warning.
+
+`coordinates` is the first point of the entry. If the entry has no point, it 
+is the centroid of its first polygon or line. `distance_to_home` is the distance to the closest 
+point of the geometry; it is zero if the home coordinates are inside a polygon.
+A filter radius of `0` keeps only entries whose distance is zero, i.e. those 
+at the home coordinates or containing them.
 
 ## Feed Manager
 
@@ -61,6 +84,9 @@ compared to the last feed update.
     current feed update will be reported to be removed.
 * If the current update fails, then all feed entries processed in the previous
   feed update will be reported to be removed.
+* Feed entries without an external ID are skipped with a warning, because they 
+  can't be tracked between updates.
+* Overlapping calls to `update` or `update_override` are run one after another.
 
 After a successful update from the feed, the feed manager provides two
 different dates:
