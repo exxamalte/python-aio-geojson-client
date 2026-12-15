@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+* Feed entries without an external id are now skipped with a warning by the feed manager, instead of being passed to the entity callbacks as `None`.
 * Fixed overlapping feed manager updates creating the same entities twice. Updates are now serialised, so concurrent calls to `update` or `update_override` wait for each other.
 * Fixed the last timestamp of a feed not being cleared when a successful update returned no data. The README now documents when `last_timestamp` is `None`.
 * Feeds responding with HTTP 304 (Not Modified) are now handled as a successful update without new data (`UPDATE_OK_NO_DATA`) instead of resulting in an error.
