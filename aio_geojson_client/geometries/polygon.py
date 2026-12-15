@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from .geometry import Geometry
 from .point import Point
 
@@ -60,8 +62,9 @@ class Polygon(Geometry):
         longitudes_list = [point.longitude for point in points]
         latitudes_list = [point.latitude for point in points]
         number_of_points = len(points)
-        longitude = sum(longitudes_list) / number_of_points
-        latitude = sum(latitudes_list) / number_of_points
+        # fsum gives the same result on all Python versions (sum() changed in 3.12).
+        longitude = math.fsum(longitudes_list) / number_of_points
+        latitude = math.fsum(latitudes_list) / number_of_points
         return Point(latitude, longitude)
 
     def is_inside(self, point: Point | None) -> bool:
