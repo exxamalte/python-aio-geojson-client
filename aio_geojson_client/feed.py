@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from http import HTTPStatus
 import logging
@@ -125,8 +125,11 @@ class GeoJsonFeed(ABC, Generic[T_FEED_ENTRY]):
         )
 
     async def _fetch(
-        self, method: str = "GET", headers=None, params=None
-    ) -> tuple[str, FeatureCollection | None]:
+        self,
+        method: str = "GET",
+        headers: Mapping[str, str] | None = None,
+        params: Mapping[str, str] | None = None,
+    ) -> tuple[str, Feature | FeatureCollection | None]:
         """Fetch GeoJSON data from external source."""
         try:
             timeout = aiohttp.ClientTimeout(total=self._client_session_timeout())
