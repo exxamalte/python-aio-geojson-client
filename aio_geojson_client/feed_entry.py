@@ -8,6 +8,7 @@ import logging
 import geojson
 from geojson import Feature
 
+from .exceptions import MALFORMED_DATA_ERRORS
 from .geojson_distance_helper import GeoJsonDistanceHelper
 from .geometries import Geometry, Line, Point, Polygon
 
@@ -35,9 +36,13 @@ class FeedEntry(ABC):
         # wrapping geometries can be an expensive operation. Note that this
         # assumes that self._feature is not changed after initialisation.
         if not self._geometries_cached:
-            self._geometries = (
-                FeedEntry._wrap(self._feature.geometry) if self._feature else None
-            )
+            try:
+                self._geometries = (
+                    FeedEntry._wrap(self._feature.geometry) if self._feature else None
+                )
+            except MALFORMED_DATA_ERRORS as ex:
+                _LOGGER.warning("Skipping malformed geometry: %s", ex)
+                self._geometries = None
             self._geometries_cached = True
         return self._geometries
 
