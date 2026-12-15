@@ -271,9 +271,8 @@ async def test_unsupported_object(mock_aiointercept, caplog):
             "url=http://test.url/testpath, radius=None)>"
         )
         status, entries = await feed.update()
-        assert status == UPDATE_OK
-        assert entries is not None
-        assert len(entries) == 0
+        assert status == UPDATE_ERROR
+        assert entries is None
 
         assert (
             "Unsupported GeoJSON object found: <class 'geojson.geometry.Point'>"
@@ -439,26 +438,27 @@ async def test_last_timestamp_reset_on_empty_data(mock_aiointercept):
         assert status == UPDATE_OK_NO_DATA
         assert feed.last_timestamp == LAST_TIMESTAMP
 
-        # Successful response without any data clears the last timestamp.
+        # A response without a GeoJSON object is an error and clears the last timestamp.
         mock_aiointercept.get(
             "http://test.url/testpath", status=HTTPStatus.OK, body="null"
         )
         status, entries = await feed.update()
-        assert status == UPDATE_OK
+        assert status == UPDATE_ERROR
         assert entries is None
         assert feed.last_timestamp is None
 
 
 @pytest.mark.asyncio
-async def test_update_ok_without_data(mock_aiointercept):
-    """Test a feed response without any JSON payload."""
+@pytest.mark.parametrize("body", ["null", "[]", "{}", '{"foo": 1}', "42"])
+async def test_update_non_geojson_body(mock_aiointercept, body):
+    """Test a valid JSON body that is not a GeoJSON Feature or FeatureCollection."""
     home_coordinates = (-31.0, 151.0)
-    mock_aiointercept.get("http://test.url/testpath", status=HTTPStatus.OK, body="null")
+    mock_aiointercept.get("http://test.url/testpath", status=HTTPStatus.OK, body=body)
 
     async with aiohttp.ClientSession() as websession:
         feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
         status, entries = await feed.update()
-        assert status == UPDATE_OK
+        assert status == UPDATE_ERROR
         assert entries is None
 
 
