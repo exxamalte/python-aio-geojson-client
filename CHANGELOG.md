@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 2026.12.0 (25/12/2026)
 * **Breaking:** a successful response that isn't a GeoJSON `Feature` or `FeatureCollection` (for example `null`, `[]`, `{}`, `42` or a bare geometry) is now reported as `UPDATE_ERROR` instead of `UPDATE_OK` with no entries. The library only supports GeoJSON feeds.
 * Fixed the centroid of closed polygon rings being biased towards the first vertex, because the repeated closing point was counted twice. The `coordinates` reported for polygon entries change accordingly, though distances are unaffected.
 * README updated: status codes, supported geometries and how coordinates and distances are calculated, and feed manager behaviour for entries without an ID and for overlapping updates.
