@@ -5,6 +5,14 @@ from __future__ import annotations
 from .geometry import Geometry
 
 
+def longitude_near(longitude: float, reference: float) -> float:
+    """Return the equivalent longitude closest to the reference longitude."""
+    offset = longitude - reference
+    if -180.0 <= offset <= 180.0:
+        return longitude
+    return reference + ((offset + 180.0) % 360.0 - 180.0)
+
+
 class Point(Geometry):
     """Represents a point."""
 
