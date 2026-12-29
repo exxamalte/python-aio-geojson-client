@@ -95,6 +95,61 @@ async def test_update_ok_with_filtering(mock_aiointercept):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("home_coordinates", "expected_titles"),
+    [((51.5, -0.02), ["Area", "Line"]), ((51.5, 10.0), [])],
+)
+async def test_update_filters_geometries_across_prime_meridian(
+    mock_aiointercept, home_coordinates, expected_titles
+):
+    """Filter Greenwich-crossing geometries by their actual distance."""
+    url = "http://test.url/testpath"
+    geometries = [
+        {
+            "type": "Polygon",
+            "coordinates": [
+                [
+                    (-0.1, 51.45),
+                    (0.1, 51.45),
+                    (0.1, 51.55),
+                    (-0.1, 51.55),
+                    (-0.1, 51.45),
+                ]
+            ],
+        },
+        {"type": "LineString", "coordinates": [(-0.1, 51.5), (0.1, 51.5)]},
+    ]
+    mock_aiointercept.get(
+        url,
+        status=HTTPStatus.OK,
+        body=json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {"title": title},
+                        "geometry": geometry,
+                    }
+                    for title, geometry in zip(
+                        ("Area", "Line"), geometries, strict=True
+                    )
+                ],
+            }
+        ),
+    )
+
+    async with aiohttp.ClientSession() as websession:
+        feed = MockGeoJsonFeed(websession, home_coordinates, url, filter_radius=1.0)
+        status, entries = await feed.update()
+
+    assert status == UPDATE_OK
+    assert entries is not None
+    assert [entry.title for entry in entries] == expected_titles
+    assert all(entry.distance_to_home == pytest.approx(0.0) for entry in entries)
+
+
+@pytest.mark.asyncio
 async def test_update_ok_with_filter_override(mock_aiointercept):
     """Test updating feed is ok."""
     home_coordinates = (-37.0, 150.0)

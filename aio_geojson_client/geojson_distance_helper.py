@@ -7,6 +7,7 @@ import logging
 from haversine import haversine
 
 from .geometries import Geometry, Line, Point, Polygon
+from .geometries.point import longitude_near
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -136,19 +137,12 @@ class GeoJsonDistanceHelper:
         # Safety check: a and b can't be an edge if they are the same point.
         if a == b:
             return None
-        px = point.longitude
-        py = point.latitude
         ax = a.longitude
         ay = a.latitude
-        bx = b.longitude
+        bx = longitude_near(b.longitude, ax)
         by = b.latitude
-        # Alter longitude to cater for 180 degree crossings.
-        if px < 0:
-            px += 360.0
-        if ax < 0:
-            ax += 360.0
-        if bx < 0:
-            bx += 360.0
+        px = longitude_near(point.longitude, (ax + bx) / 2.0)
+        py = point.latitude
         # Project the point vector onto the edge vector. This correctly
         # handles edges with a negative slope, which a delta-based approach
         # with absolute values would mirror around the x-axis.
@@ -163,7 +157,4 @@ class GeoJsonDistanceHelper:
             return None
         rx = ax + ab_x * ratio
         ry = ay + ab_y * ratio
-        if rx > 180:
-            # Correct longitude.
-            rx -= 360.0
-        return Point(ry, rx)
+        return Point(ry, longitude_near(rx, 0.0))

@@ -166,6 +166,20 @@ def test_distance_to_polygon_6():
     assert distance == pytest.approx(55.6, 0.1)
 
 
+@pytest.mark.parametrize("longitude", [179.95, -179.95])
+def test_distance_inside_antimeridian_polygon(longitude):
+    """Keep points on either side of an antimeridian-crossing ring inside it."""
+    polygon = Polygon(
+        [
+            Point(30.0, 179.9),
+            Point(30.0, -179.9),
+            Point(30.5, -179.9),
+            Point(30.5, 179.9),
+        ]
+    )
+    assert GeoJsonDistanceHelper.distance_to_geometry((30.2, longitude), polygon) == 0.0
+
+
 def test_distance_to_unsupported_geometry():
     """Test calculating distance to unsupported geometry."""
     home_coordinates = (-31.0, 150.0)

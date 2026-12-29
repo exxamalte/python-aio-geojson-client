@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
 import math
 
 from .geometry import Geometry
-from .point import Point
+from .point import Point, longitude_near
 
 
 class Polygon(Geometry):
@@ -69,13 +70,27 @@ class Polygon(Geometry):
 
     def is_inside(self, point: Point | None) -> bool:
         """Check if the provided point is inside this polygon."""
-        if point:
-            crossings = 0
-            for edge in self.edges:
-                if Polygon._ray_crosses_segment(point, edge):
-                    crossings += 1
-            return crossings % 2 == 1
-        return False
+        if point is None:
+            return False
+        edges = self.edges
+        if not any(abs(a.longitude - b.longitude) > 180.0 for a, b in edges):
+            return (
+                sum(Polygon._ray_crosses_segment(point, edge) for edge in edges) % 2
+                == 1
+            )
+
+        # Keep the ring in one continuous longitude range before casting the ray.
+        ring = [edges[0][0]]
+        for _, vertex in edges:
+            longitude = longitude_near(vertex.longitude, ring[-1].longitude)
+            ring.append(Point(vertex.latitude, longitude))
+        longitudes = [vertex.longitude for vertex in ring]
+        midpoint = (min(longitudes) + max(longitudes)) / 2.0
+        query = Point(point.latitude, longitude_near(point.longitude, midpoint))
+        crossings = sum(
+            Polygon._ray_crosses_segment(query, edge) for edge in pairwise(ring)
+        )
+        return crossings % 2 == 1
 
     @staticmethod
     def _ray_crosses_segment(point: Point, edge: tuple[Point, Point]):
@@ -92,14 +107,6 @@ class Polygon(Geometry):
             ay = b.latitude
             bx = a.longitude
             by = a.latitude
-        # Alter longitude to cater for 180 degree crossings.
-        if px < 0:
-            px += 360.0
-        if ax < 0:
-            ax += 360.0
-        if bx < 0:
-            bx += 360.0
-
         if py in (ay, by):
             py += 0.00000001
         if (py > by or py < ay) or (px > max(ax, bx)):
