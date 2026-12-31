@@ -256,7 +256,8 @@ async def test_update_ok_feed_feature(mock_aiointercept):
 
 
 @pytest.mark.asyncio
-async def test_update_skips_malformed_features(mock_aiointercept, caplog):
+@pytest.mark.parametrize("radius", [None, 1.0])
+async def test_update_skips_malformed_features(mock_aiointercept, caplog, radius):
     """Test malformed features are skipped and the other entries are kept."""
     home_coordinates = (-31.0, 151.0)
     good_feature = {
@@ -274,6 +275,20 @@ async def test_update_skips_malformed_features(mock_aiointercept, caplog):
                 "geometry": {"type": "Polygon", "coordinates": [[1, 2, 3]]},
                 "properties": {"id": "bad-geometry"},
             },
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [151.0, 91.0]},
+                "properties": {"id": "bad-latitude"},
+            },
+            # Dropping just the invalid vertex would create a line through home.
+            {
+                "type": "Feature",
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[150.99, -31.0], [181.0, -31.0], [151.01, -31.0]],
+                },
+                "properties": {"id": "bad-longitude"},
+            },
             {"type": "Point", "coordinates": [151.0, -31.0]},
         ],
     }
@@ -282,13 +297,18 @@ async def test_update_skips_malformed_features(mock_aiointercept, caplog):
     )
 
     async with aiohttp.ClientSession() as websession:
-        feed = MockGeoJsonFeed(websession, home_coordinates, "http://test.url/testpath")
+        feed = MockGeoJsonFeed(
+            websession,
+            home_coordinates,
+            "http://test.url/testpath",
+            filter_radius=radius,
+        )
         status, entries = await feed.update()
         assert status == UPDATE_OK
         assert [entry.external_id for entry in entries] == ["good"]
 
     assert caplog.text.count("Skipping malformed feature") == 1
-    assert "Skipping malformed geometry" in caplog.text
+    assert caplog.text.count("Skipping malformed geometry") == 3
 
 
 @pytest.mark.asyncio
