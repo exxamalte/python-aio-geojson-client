@@ -57,7 +57,11 @@ class FeedEntry(ABC):
         ):
             _LOGGER.debug("Invalid coordinates found: %s", coordinates)
             return None
-        return Point(coordinates[1], coordinates[0])
+        longitude, latitude = coordinates[0], coordinates[1]
+        if not (-180 <= longitude <= 180 and -90 <= latitude <= 90):
+            # Reject the whole geometry before haversine checks it during filtering.
+            raise ValueError(f"Coordinates out of range: {longitude}, {latitude}")
+        return Point(latitude, longitude)
 
     @staticmethod
     def _coordinates_to_points(coordinates: list) -> list[Point]:
